@@ -303,6 +303,24 @@ h1 {
   color: var(--muted);
 }
 
+.contest-info {
+  list-style: none;
+  display: grid;
+  gap: 3px;
+  margin: 8px 0 0;
+}
+
+.contest-info li {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: "Outfit", sans-serif;
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: var(--burgundy);
+}
+
 .close {
   margin-top: 28px;
 }
@@ -494,6 +512,10 @@ h1 {
 
   .family-list {
     text-align: center;
+  }
+
+  .contest-info {
+    justify-items: center;
   }
 
   .music-btn {
