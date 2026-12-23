@@ -31,7 +31,6 @@ const NOTE = {
   F3: 174.61,
 };
 
-// "Noche de paz" (Silent Night), melodía de dominio público.
 const CAROL = [
   ["G4", 1.5], ["A4", 0.5], ["G4", 1], ["E4", 3],
   ["G4", 1.5], ["A4", 0.5], ["G4", 1], ["E4", 3],
@@ -60,67 +59,98 @@ const BEAT = 0.42;
 const musicBtn = document.getElementById("music-btn");
 const musicLabel = musicBtn.querySelector(".music-label");
 const musicHint = document.getElementById("music-hint");
+const openGate = document.getElementById("open-gate");
+const openInvite = document.getElementById("open-invite");
+const carolAudio = document.getElementById("carol-audio");
 
-let audioCtx = null;
-let masterGain = null;
+const likelyMobile = window.matchMedia("(pointer: coarse)").matches
+  || /Android|iPhone|iPad|iPod|Mobile|WhatsApp/i.test(navigator.userAgent);
+
 let playing = false;
-let loopTimer = 0;
-let voices = [];
-let waitingForTap = false;
+let audioReady = false;
+let pendingPlay = false;
 
-function ensureAudio() {
-  if (!audioCtx) {
-    audioCtx = new AudioContext();
-    masterGain = audioCtx.createGain();
-    masterGain.gain.value = 0.16;
-    masterGain.connect(audioCtx.destination);
-  }
-  return audioCtx;
+function songSeconds() {
+  return CAROL.reduce((total, [, beats]) => total + beats, 0) * BEAT + 0.6;
 }
 
-function playTone(freq, start, duration, type, volume) {
-  const osc = audioCtx.createOscillator();
-  const gain = audioCtx.createGain();
+function playTone(ctx, dest, freq, start, duration, type, volume) {
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
   osc.type = type;
   osc.frequency.value = freq;
   gain.gain.setValueAtTime(0.0001, start);
   gain.gain.exponentialRampToValueAtTime(volume, start + 0.03);
   gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
   osc.connect(gain);
-  gain.connect(masterGain);
+  gain.connect(dest);
   osc.start(start);
   osc.stop(start + duration + 0.02);
-  voices.push(osc);
 }
 
-function scheduleSong(startAt) {
-  let t = startAt;
+function scheduleSong(ctx, dest) {
+  let t = 0.05;
   CAROL.forEach(([name, beats]) => {
     const duration = beats * BEAT;
-    playTone(NOTE[name], t, duration * 0.92, "triangle", 0.55);
-    playTone(NOTE[name] * 2, t, duration * 0.55, "sine", 0.12);
+    playTone(ctx, dest, NOTE[name], t, duration * 0.92, "triangle", 0.7);
+    playTone(ctx, dest, NOTE[name] * 2, t, duration * 0.55, "sine", 0.16);
     t += duration;
   });
 
-  let h = startAt;
+  let h = 0.05;
   HARMONY.forEach(([name, beats]) => {
     const duration = beats * BEAT;
-    playTone(NOTE[name], h, duration * 0.95, "sine", 0.18);
+    playTone(ctx, dest, NOTE[name], h, duration * 0.95, "sine", 0.22);
     h += duration;
   });
-
-  return t - startAt;
 }
 
-function stopVoices() {
-  voices.forEach((osc) => {
-    try {
-      osc.stop();
-    } catch (error) {
-      // The note may already have ended.
+function bufferToWav(buffer) {
+  const samples = buffer.getChannelData(0);
+  const dataLength = samples.length * 2;
+  const wav = new ArrayBuffer(44 + dataLength);
+  const view = new DataView(wav);
+
+  function writeString(offset, text) {
+    for (let i = 0; i < text.length; i += 1) {
+      view.setUint8(offset + i, text.charCodeAt(i));
     }
-  });
-  voices = [];
+  }
+
+  writeString(0, "RIFF");
+  view.setUint32(4, 36 + dataLength, true);
+  writeString(8, "WAVE");
+  writeString(12, "fmt ");
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, buffer.sampleRate, true);
+  view.setUint32(28, buffer.sampleRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeString(36, "data");
+  view.setUint32(40, dataLength, true);
+
+  let offset = 44;
+  for (let i = 0; i < samples.length; i += 1) {
+    const sample = Math.max(-1, Math.min(1, samples[i]));
+    view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true);
+    offset += 2;
+  }
+
+  return new Blob([wav], { type: "audio/wav" });
+}
+
+async function renderCarol() {
+  const sampleRate = 22050;
+  const frames = Math.ceil(songSeconds() * sampleRate);
+  const offline = new OfflineAudioContext(1, frames, sampleRate);
+  const master = offline.createGain();
+  master.gain.value = 0.9;
+  master.connect(offline.destination);
+  scheduleSong(offline, master);
+  const buffer = await offline.startRendering();
+  return bufferToWav(buffer);
 }
 
 function setPlayingState(isPlaying) {
@@ -134,71 +164,80 @@ function setHintVisible(visible) {
   musicHint.hidden = !visible;
 }
 
-async function startMusic() {
-  const ctx = ensureAudio();
-  if (ctx.state === "suspended") {
-    await ctx.resume();
-  }
-  if (ctx.state !== "running") {
-    throw new Error("audio-blocked");
-  }
-  window.clearTimeout(loopTimer);
-  stopVoices();
-  const length = scheduleSong(ctx.currentTime + 0.05);
-  setPlayingState(true);
-  waitingForTap = false;
+function showGate() {
+  openGate.hidden = false;
   setHintVisible(false);
-  loopTimer = window.setTimeout(() => {
-    if (playing) {
-      startMusic().catch(() => {});
-    }
-  }, (length + 0.8) * 1000);
 }
 
-function pauseMusic() {
-  window.clearTimeout(loopTimer);
-  stopVoices();
+function hideGate() {
+  openGate.hidden = true;
+}
+
+async function playCarol() {
+  if (!audioReady) {
+    pendingPlay = true;
+    return;
+  }
+
+  try {
+    carolAudio.muted = false;
+    carolAudio.volume = 1;
+    await carolAudio.play();
+    setPlayingState(true);
+    pendingPlay = false;
+    hideGate();
+    setHintVisible(false);
+  } catch (error) {
+    setPlayingState(false);
+    showGate();
+  }
+}
+
+function pauseCarol() {
+  carolAudio.pause();
   setPlayingState(false);
 }
 
-async function tryAutoplay() {
-  try {
-    await startMusic();
-  } catch (error) {
-    pauseMusic();
-    waitingForTap = true;
-    setHintVisible(true);
+async function prepareAudio() {
+  const wav = await renderCarol();
+  carolAudio.src = URL.createObjectURL(wav);
+  carolAudio.loop = true;
+  carolAudio.setAttribute("playsinline", "true");
+  audioReady = true;
+  if (pendingPlay) {
+    await playCarol();
   }
 }
 
-function unlockMusic(event) {
-  if (!waitingForTap || playing) {
-    return;
-  }
-  if (event.target.closest("#music-btn")) {
-    return;
-  }
-  startMusic().catch(() => {
-    waitingForTap = true;
-    setHintVisible(true);
-  });
-}
+openInvite.addEventListener("click", () => {
+  pendingPlay = true;
+  playCarol();
+});
 
 musicBtn.addEventListener("click", () => {
   if (playing) {
-    pauseMusic();
+    pauseCarol();
   } else {
-    startMusic().catch(() => {
-      waitingForTap = true;
-      setHintVisible(true);
-    });
+    pendingPlay = true;
+    playCarol();
   }
 });
 
-["pointerdown", "touchstart", "keydown"].forEach((eventName) => {
-  document.addEventListener(eventName, unlockMusic, { passive: true });
+carolAudio.addEventListener("play", () => setPlayingState(true));
+carolAudio.addEventListener("pause", () => {
+  if (!carolAudio.ended) {
+    setPlayingState(false);
+  }
 });
 
-window.addEventListener("load", () => {
-  tryAutoplay();
-});
+prepareAudio()
+  .then(() => {
+    if (likelyMobile) {
+      showGate();
+      return;
+    }
+    return playCarol();
+  })
+  .catch(() => {
+    showGate();
+  });

@@ -292,6 +292,43 @@ h1 {
   color: var(--muted);
 }
 
+.open-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 14px;
+  padding: 24px;
+  background: rgba(8, 22, 16, 0.82);
+  text-align: center;
+}
+
+.open-gate[hidden] {
+  display: none;
+}
+
+.open-invite {
+  border: 1px solid rgba(228, 210, 162, 0.7);
+  border-radius: 999px;
+  padding: 16px 28px;
+  background: #8b1e2d;
+  color: #f6efe2;
+  font-family: "Cinzel", serif;
+  font-size: 1.05rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.open-gate p {
+  margin: 0;
+  color: #f6efe2;
+  font-family: "Outfit", sans-serif;
+  font-size: 0.9rem;
+}
+
 .music-hint {
   position: fixed;
   left: 50%;
@@ -439,7 +476,8 @@ h1 {
   .snow,
   .glow,
   .music-btn,
-  .music-hint {
+  .music-hint,
+  .open-gate {
     display: none;
   }
 

@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Great+Vibes&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=autoplay" />
+  <link rel="stylesheet" href="styles.css?v=phone" />
 </head>
 <body>
   <div class="snow" aria-hidden="true"></div>
@@ -108,13 +108,20 @@
     </article>
   </main>
 
+  <div class="open-gate" id="open-gate" hidden>
+    <button class="open-invite" id="open-invite" type="button">Toca para abrir</button>
+    <p>La música comenzará al abrir la invitación</p>
+  </div>
+
   <p class="music-hint" id="music-hint" hidden>Toca la invitación para escuchar la música</p>
+
+  <audio id="carol-audio" loop playsinline preload="auto"></audio>
 
   <button class="music-btn" id="music-btn" type="button" aria-pressed="false" aria-label="Tocar música navideña">
     <span class="music-icon" aria-hidden="true">♪</span>
     <span class="music-label">Tocar música</span>
   </button>
 
-  <script src="script.js?v=autoplay"></script>
+  <script src="script.js?v=phone"></script>
 </body>
 </html>
