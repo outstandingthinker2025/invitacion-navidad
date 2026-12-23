@@ -3,3 +3,5 @@ Thumbs.db
 *.mp3
 *.wav
 *.m4a
+*.ogg
+!musica/noche-de-paz-piano.mp3

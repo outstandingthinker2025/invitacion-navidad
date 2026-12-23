@@ -340,6 +340,18 @@ h1 {
   color: var(--muted);
 }
 
+.credit {
+  margin-top: 14px;
+  font-family: "Outfit", sans-serif;
+  font-size: 0.68rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.credit a {
+  color: var(--burgundy);
+}
+
 .open-gate {
   position: fixed;
   inset: 0;
