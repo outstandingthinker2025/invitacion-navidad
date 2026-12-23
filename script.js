@@ -59,12 +59,14 @@ const HARMONY = [
 const BEAT = 0.42;
 const musicBtn = document.getElementById("music-btn");
 const musicLabel = musicBtn.querySelector(".music-label");
+const musicHint = document.getElementById("music-hint");
 
 let audioCtx = null;
 let masterGain = null;
 let playing = false;
 let loopTimer = 0;
 let voices = [];
+let waitingForTap = false;
 
 function ensureAudio() {
   if (!audioCtx) {
@@ -128,17 +130,27 @@ function setPlayingState(isPlaying) {
   musicLabel.textContent = isPlaying ? "Pausar música" : "Tocar música";
 }
 
+function setHintVisible(visible) {
+  musicHint.hidden = !visible;
+}
+
 async function startMusic() {
   const ctx = ensureAudio();
   if (ctx.state === "suspended") {
     await ctx.resume();
   }
+  if (ctx.state !== "running") {
+    throw new Error("audio-blocked");
+  }
+  window.clearTimeout(loopTimer);
   stopVoices();
   const length = scheduleSong(ctx.currentTime + 0.05);
   setPlayingState(true);
+  waitingForTap = false;
+  setHintVisible(false);
   loopTimer = window.setTimeout(() => {
     if (playing) {
-      startMusic();
+      startMusic().catch(() => {});
     }
   }, (length + 0.8) * 1000);
 }
@@ -149,10 +161,44 @@ function pauseMusic() {
   setPlayingState(false);
 }
 
+async function tryAutoplay() {
+  try {
+    await startMusic();
+  } catch (error) {
+    pauseMusic();
+    waitingForTap = true;
+    setHintVisible(true);
+  }
+}
+
+function unlockMusic(event) {
+  if (!waitingForTap || playing) {
+    return;
+  }
+  if (event.target.closest("#music-btn")) {
+    return;
+  }
+  startMusic().catch(() => {
+    waitingForTap = true;
+    setHintVisible(true);
+  });
+}
+
 musicBtn.addEventListener("click", () => {
   if (playing) {
     pauseMusic();
   } else {
-    startMusic();
+    startMusic().catch(() => {
+      waitingForTap = true;
+      setHintVisible(true);
+    });
   }
+});
+
+["pointerdown", "touchstart", "keydown"].forEach((eventName) => {
+  document.addEventListener(eventName, unlockMusic, { passive: true });
+});
+
+window.addEventListener("load", () => {
+  tryAutoplay();
 });

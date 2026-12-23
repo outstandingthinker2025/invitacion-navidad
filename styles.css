@@ -292,6 +292,24 @@ h1 {
   color: var(--muted);
 }
 
+.music-hint {
+  position: fixed;
+  left: 50%;
+  bottom: 74px;
+  z-index: 20;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(12, 36, 28, 0.9);
+  color: var(--cream);
+  font-family: "Outfit", sans-serif;
+  font-size: 0.78rem;
+  letter-spacing: 0.03em;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+}
+
 .music-btn {
   position: fixed;
   right: 18px;
@@ -420,7 +438,8 @@ h1 {
 
   .snow,
   .glow,
-  .music-btn {
+  .music-btn,
+  .music-hint {
     display: none;
   }
 
