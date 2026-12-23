@@ -202,6 +202,36 @@ h1 {
   font-weight: 500;
 }
 
+.family-list {
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  max-width: 28rem;
+  margin: 16px auto 0;
+  text-align: left;
+}
+
+.family-list li {
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.45);
+  border: 1px solid rgba(196, 163, 90, 0.22);
+  font-size: 1.12rem;
+  line-height: 1.35;
+  font-weight: 600;
+}
+
+.family-list span {
+  display: inline-block;
+  margin-right: 6px;
+  font-family: "Outfit", sans-serif;
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--burgundy);
+  font-weight: 600;
+}
+
 .program {
   margin-top: 28px;
 }
@@ -459,6 +489,10 @@ h1 {
   .timeline li {
     grid-template-columns: 1fr;
     gap: 4px;
+    text-align: center;
+  }
+
+  .family-list {
     text-align: center;
   }
 
